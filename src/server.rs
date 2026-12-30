@@ -16,6 +16,7 @@ use crate::platform;
 
 static INDEX_HTML: &str = include_str!("../Software/PC Deck Server/index.html");
 static FONT_TTF: &[u8] = include_bytes!("../assets/FiraSansCondensed-Medium.ttf");
+static APP_ICON_PNG: &[u8] = include_bytes!("../Software/iOS App/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png");
 
 #[derive(Clone)]
 struct AppState {
@@ -178,6 +179,38 @@ async fn get_font() -> Response {
         .header(header::CONTENT_TYPE, "font/ttf")
         .header(header::CACHE_CONTROL, "private, max-age=604800")
         .body(Body::from(FONT_TTF))
+        .unwrap()
+}
+
+async fn get_manifest() -> Response {
+    let manifest = json!({
+        "name": "Phone Deck",
+        "short_name": "Phone Deck",
+        "start_url": "/",
+        "display": "standalone",
+        "orientation": "landscape",
+        "background_color": "#0a0607",
+        "theme_color": "#0a0607",
+        "icons": [{
+            "src": "/apple-touch-icon.png",
+            "sizes": "1024x1024",
+            "type": "image/png"
+        }]
+    });
+    Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "application/manifest+json")
+        .header(header::CACHE_CONTROL, "private, max-age=86400")
+        .body(Body::from(manifest.to_string()))
+        .unwrap()
+}
+
+async fn get_touch_icon() -> Response {
+    Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "image/png")
+        .header(header::CACHE_CONTROL, "private, max-age=604800")
+        .body(Body::from(APP_ICON_PNG))
         .unwrap()
 }
 
@@ -421,6 +454,8 @@ pub fn build_router(data_dir: PathBuf, token: String, ui_override: Option<PathBu
         .route("/pair", get(get_pair))
         .route("/", get(get_index))
         .route("/font", get(get_font))
+        .route("/manifest.webmanifest", get(get_manifest))
+        .route("/apple-touch-icon.png", get(get_touch_icon))
         .route("/deck", get(get_deck))
         .route("/rev", get(get_rev))
         .route("/stats", get(get_stats))
@@ -504,8 +539,10 @@ mod tests {
             let bad_pair = http_req("GET", &format!("{base}/pair?t=wrong"), None, None);
             let ok_rev = http_req("GET", &format!("{base}/rev"), Some("deck=secret123"), None);
             let ok_deck = http_req("GET", &format!("{base}/deck"), Some("deck=secret123"), None);
+            let ok_manifest = http_req("GET", &format!("{base}/manifest.webmanifest"), None, None);
+            let ok_icon = http_req("GET", &format!("{base}/apple-touch-icon.png"), None, None);
             let bad_press = http_req("POST", &format!("{base}/press"), Some("deck=secret123"), Some(r#"{"id":999,"rev":"bad"}"#));
-            (unauth, bad_pair, ok_rev, ok_deck, bad_press)
+            (unauth, bad_pair, ok_rev, ok_deck, ok_manifest, ok_icon, bad_press)
         })
         .await
         .unwrap();
@@ -517,7 +554,10 @@ mod tests {
         assert_eq!(res.3 .0, 200);
         assert!(res.3 .1.contains("\"cyan\""));
         assert!(res.3 .1.contains("\"neon\""));
-        assert_eq!(res.4 .0, 409);
+        assert_eq!(res.4 .0, 200);
+        assert!(res.4 .1.contains("\"Phone Deck\""));
+        assert_eq!(res.5 .0, 200);
+        assert_eq!(res.6 .0, 409);
 
         srv.abort();
         let _ = std::fs::remove_dir_all(&dir);

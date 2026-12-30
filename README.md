@@ -41,13 +41,33 @@ Turn any spare Android phone (Android 5.0+ / API 21+) into a locked-kiosk Stream
 
 ---
 
+## Two Ways to Run on Your Phone
+
+1. **Regular App Mode (Android & iOS — Everyday Phone)**:
+   - **Android (`phone-deck-android-app.apk`)**: Install alongside your regular apps with no factory reset or Device Owner lock. Run `./phone-deck setup --app` (or `./phone-deck install-app`), or sideload `phone-deck-android-app.apk` directly. Press **Back** anytime for connection settings, orientation (`Landscape` / `Auto` / `Portrait`), keep-awake toggle, or exit.
+   - **iOS (`PhoneDeck-iOS-unsigned.ipa` / Xcode)**: Native SwiftUI app (`Software/iOS App/`) with a built-in **QR code camera scanner**, landscape/portrait orientation lock, keep-awake toggle, and full-screen `WKWebView`. Sideload `PhoneDeck-iOS-unsigned.ipa` via AltStore / SideStore / Sideloadly, or open with `xcodegen generate` in Xcode.
+   - **Zero-Install Web App (iOS & Android)**: Open the pair link in Safari/Chrome and tap **Share → Add to Home Screen** (`manifest.webmanifest` + app icon included).
+
+2. **Strict Dedicated Kiosk Mode (Android Only — Repurposed Spare Phone)**:
+   - Locks a factory-reset spare Android phone (`API 21+`, `0` accounts) into Device Owner kiosk mode (`phone-deck-kiosk.apk`) with no exit, hidden system bars, full brightness, and landscape boot.
+
+---
+
 ## Quick Start
 
 ### 1. Download a Release Package
 Download the archive for your OS from the [GitHub Releases](../../releases) page and extract `phone-deck` (or `phone-deck.exe`).
 
-### 2. Android Phone Requirements (Strict Kiosk Mode)
-To lock any Android phone as a true dedicated kiosk (no exit, no status bar, boots straight into the deck):
+### 2. Run Setup
+
+**Option A — Everyday Android or iOS Phone (No Reset / No Kiosk Lock):**
+- **Android via USB**: Plug in your phone with USB debugging enabled and run:
+  ```bash
+  ./phone-deck setup --app
+  ```
+- **iOS / Android via QR Code**: Run `./phone-deck setup --pc-only`, open **Phone Deck Config**, and scan the QR code with the **Phone Deck iOS app** (or Safari → *Add to Home Screen*).
+
+**Option B — Dedicated Kiosk Android Phone (Strict Lock):**
 1. **Android 5.0 (API 21) or newer** (tested on Android 13).
 2. **Zero accounts on the phone**: Factory reset the phone (or remove all Google/work accounts under *Settings → Passwords & accounts*) — Android blocks `dpm set-device-owner` if any account or secondary user profile exists.
 3. **USB Debugging enabled** (*Settings → About phone → tap Build number 7 times → Developer options → USB debugging*).
@@ -56,26 +76,11 @@ To lock any Android phone as a true dedicated kiosk (no exit, no status bar, boo
    - **Linux (Debian/Ubuntu)**: `sudo apt install adb`
    - **macOS**: `brew install android-platform-tools`
    - **Windows**: `winget install Google.PlatformTools`
-
-### 3. Run Setup
-Plug the phone into your PC over USB, accept the **Allow USB debugging** prompt on the phone, and run:
-
-```bash
-./phone-deck setup
-```
-
-On Windows PowerShell:
-```powershell
-.\phone-deck.exe setup
-```
-
-`phone-deck setup` will automatically:
-1. Generate a pairing token and starter `buttons.json` in your OS data directory.
-2. Install the **Phone Deck Config** desktop app/shortcut on your PC.
-3. Install & start the background **Phone Deck** hosting service on your PC.
-4. Check strict Android prerequisites (aborting with clear instructions if accounts exist), install the universal `deck.apk`, lock Device Owner kiosk mode, and push your PC pairing link straight to the phone.
-
-> Want to configure only the PC first? Run `phone-deck setup --pc-only` (and later `phone-deck inject` when your phone is plugged in).
+5. Plug the phone in over USB, tap **Allow USB debugging**, and run:
+   ```bash
+   ./phone-deck setup
+   ```
+   *(On Windows PowerShell: `.\phone-deck.exe setup`)*
 
 ---
 
@@ -83,9 +88,11 @@ On Windows PowerShell:
 
 | Command | Description |
 | :--- | :--- |
-| `phone-deck setup` | Install PC host service + Config app, validate phone, inject kiosk APK & pair |
+| `phone-deck setup` | Install PC host + Config app, strictly validate phone, inject kiosk APK & pair |
+| `phone-deck setup --app` | Install PC host + Config app and install the regular non-kiosk Android app |
 | `phone-deck setup --pc-only` | Install PC host service + Config app without touching a phone |
-| `phone-deck inject` | Strictly check prerequisites and inject/pair the kiosk APK onto a connected phone |
+| `phone-deck install-app` | Install & pair the regular non-kiosk Android app onto a connected phone |
+| `phone-deck inject` | Strictly check prerequisites and inject/pair the kiosk APK (`--app` for non-kiosk) |
 | `phone-deck config` | Open the **Phone Deck Config** UI (`http://127.0.0.1:8766`) |
 | `phone-deck serve` | Run the Phone Deck server (`:8765`) in the foreground |
 | `phone-deck status` | Inspect config paths, server health, pair URL, and ADB detection |
@@ -116,12 +123,20 @@ cargo build --release
 ```
 *(Note: If your workspace sits on a `noexec` mount, set `CARGO_TARGET_DIR="$HOME/.cache/phone-deck-target"`.)*
 
-### Universal Android Kiosk APK (`Software/Phone Kiosk App/`)
+### Android APKs (`Software/Phone Kiosk App/` & `Software/Phone App/`)
 Requires JDK 17 and Android SDK build-tools + platform (`ANDROID_SDK_ROOT=/opt/android-sdk`):
 ```bash
-bash "Software/Phone Kiosk App/build.sh"
+bash "Software/Phone Kiosk App/build.sh"   # Kiosk APK (com.deck.kiosk)
+bash "Software/Phone App/build.sh"         # Regular non-kiosk APK (com.deck.app)
 ```
-This produces `Software/Phone Kiosk App/deck.apk` with **no hardcoded IP or token** — pairing credentials are delivered securely at provisioning time or via the fallback setup view.
+
+### iOS App (`Software/iOS App/`)
+Requires Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen) on macOS:
+```bash
+cd "Software/iOS App"
+xcodegen generate
+open PhoneDeck.xcodeproj
+```
 
 ---
 

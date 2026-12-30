@@ -6,10 +6,13 @@ use crate::config::{self, DECK_PORT};
 use crate::platform;
 use crate::qr;
 
-static UNIVERSAL_APK: &[u8] = include_bytes!("../Software/Phone Kiosk App/deck.apk");
+static KIOSK_APK: &[u8] = include_bytes!("../Software/Phone Kiosk App/deck.apk");
+static APP_APK: &[u8] = include_bytes!("../Software/Phone App/phone-deck-app.apk");
 const KIOSK_PKG: &str = "com.deck.kiosk";
 const KIOSK_ADMIN: &str = "com.deck.kiosk/.AdminReceiver";
 const KIOSK_ACTIVITY: &str = "com.deck.kiosk/.MainActivity";
+const APP_PKG: &str = "com.deck.app";
+const APP_ACTIVITY: &str = "com.deck.app/.MainActivity";
 
 fn step(msg: &str) {
     println!("\n== {msg} ==");
@@ -73,7 +76,7 @@ pub fn install_pc(no_autostart: bool) -> Result<(PathBuf, PathBuf, String), Stri
     Ok((data_dir, stable_bin, pair_url))
 }
 
-pub fn inject_phone(pair_url: &str, reboot: bool) -> Result<(), String> {
+pub fn inject_phone(pair_url: &str, reboot: bool, app_mode: bool) -> Result<(), String> {
     step("Checking ADB");
     let adb = platform::find_adb().ok_or_else(|| {
         "ADB (Android Debug Bridge) was not found in PATH or standard SDK folders.\n\
@@ -121,6 +124,48 @@ pub fn inject_phone(pair_url: &str, reboot: bool) -> Result<(), String> {
         ));
     }
 
+    if app_mode {
+        step("Installing Phone Deck Android app (non-kiosk)");
+        let tmp_apk = std::env::temp_dir().join("phone-deck-app.apk");
+        fs::write(&tmp_apk, APP_APK)
+            .map_err(|e| format!("write temp apk {}: {e}", tmp_apk.display()))?;
+        let apk_str = tmp_apk.to_string_lossy().into_owned();
+        let inst = adb_cmd(&adb, &["install", "-r", &apk_str])?;
+        let _ = fs::remove_file(&tmp_apk);
+        let inst_combined = format!(
+            "{}\n{}",
+            String::from_utf8_lossy(&inst.stdout),
+            String::from_utf8_lossy(&inst.stderr)
+        );
+        if !inst.status.success() {
+            return Err(format!("Failed to install Android app:\n{inst_combined}"));
+        }
+        println!("  installed {APP_PKG}");
+
+        step("Pairing & launching Phone Deck app");
+        let launch = adb_cmd(
+            &adb,
+            &[
+                "shell",
+                "am",
+                "start",
+                "-n",
+                APP_ACTIVITY,
+                "--es",
+                "pair_url",
+                pair_url,
+            ],
+        )?;
+        let launch_err = String::from_utf8_lossy(&launch.stderr);
+        if !launch.status.success() || launch_err.contains("Error:") {
+            return Err(format!(
+                "Installed {APP_PKG}, but failed to launch it (if this phone is currently locked in Kiosk mode, disable kiosk lock first):\n{launch_err}"
+            ));
+        }
+        println!("  paired and launched on {model} (normal app mode — press Back anytime for settings/exit)");
+        return Ok(());
+    }
+
     step("Verifying strict kiosk prerequisites");
     let owners_out = String::from_utf8_lossy(
         &adb_cmd(&adb, &["shell", "dumpsys", "device_policy"])?.stdout,
@@ -130,11 +175,10 @@ pub fn inject_phone(pair_url: &str, reboot: bool) -> Result<(), String> {
         || owners_out.contains("com.deck.kiosk/com.deck.kiosk.AdminReceiver");
 
     if !already_owner {
-        // Check if another device owner is already registered
         if owners_out.contains("Device Owner:") && !owners_out.contains("Device Owner: null") {
             return Err(
                 "This phone already has a different Device Owner app configured.\n\
-                 Factory reset the phone (with no Google/work accounts added) to use Phone Deck kiosk mode."
+                 Factory reset the phone (with no Google/work accounts added) to use Phone Deck kiosk mode, or run `phone-deck setup --app` to install the non-kiosk app instead."
                     .into(),
             );
         }
@@ -157,7 +201,9 @@ pub fn inject_phone(pair_url: &str, reboot: bool) -> Result<(), String> {
                  - Accounts found: {acct_count} (must be 0)\n\
                  - Android user profiles found: {user_count} (must be 1)\n\n\
                  Android blocks Device Owner kiosk lock if any Google/user account or secondary profile exists.\n\
-                 Remove all accounts under Settings > Passwords & accounts (or factory reset the phone and skip sign-in), re-enable USB debugging, and rerun `phone-deck setup`."
+                 Either:\n\
+                 - Remove all accounts / factory reset and rerun `phone-deck setup`, OR\n\
+                 - Run `phone-deck setup --app` to install the standard non-kiosk Android app instead."
             ));
         }
         println!("  device eligible (0 accounts, single user)");
@@ -167,7 +213,7 @@ pub fn inject_phone(pair_url: &str, reboot: bool) -> Result<(), String> {
 
     step("Injecting Phone Deck kiosk APK");
     let tmp_apk = std::env::temp_dir().join("phone-deck-kiosk.apk");
-    fs::write(&tmp_apk, UNIVERSAL_APK)
+    fs::write(&tmp_apk, KIOSK_APK)
         .map_err(|e| format!("write temp apk {}: {e}", tmp_apk.display()))?;
     let apk_str = tmp_apk.to_string_lossy().into_owned();
     let inst = adb_cmd(&adb, &["install", "-r", &apk_str])?;
@@ -249,7 +295,13 @@ pub fn inject_phone(pair_url: &str, reboot: bool) -> Result<(), String> {
     Ok(())
 }
 
-pub fn run_setup(pc_only: bool, phone_only: bool, no_autostart: bool, reboot: bool) -> Result<(), String> {
+pub fn run_setup(
+    pc_only: bool,
+    phone_only: bool,
+    no_autostart: bool,
+    reboot: bool,
+    app_mode: bool,
+) -> Result<(), String> {
     let (data_dir, stable_bin, pair_url) = if phone_only {
         let dir = config::data_dir();
         let tok = config::load_or_create_token(&dir)?;
@@ -260,7 +312,7 @@ pub fn run_setup(pc_only: bool, phone_only: bool, no_autostart: bool, reboot: bo
     };
 
     if !pc_only {
-        inject_phone(&pair_url, reboot)?;
+        inject_phone(&pair_url, reboot, app_mode)?;
     }
 
     step("Setup complete");

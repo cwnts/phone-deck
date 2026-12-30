@@ -39,27 +39,35 @@ enum Cmd {
         #[arg(long)]
         ui_dir: Option<PathBuf>,
     },
-    /// Install host service + Config app on PC and inject the kiosk APK onto an Android phone
+    /// Install host service + Config app on PC and inject the Android app onto a phone
     Setup {
         /// Only install PC host service and Config app (skip ADB phone injection)
         #[arg(long)]
         pc_only: bool,
-        /// Only inject/update the Android phone (skip PC service/shortcut setup)
+        /// Only install/pair on the connected Android phone (skip PC service/shortcut setup)
         #[arg(long)]
         phone_only: bool,
         /// Install Config app without registering/starting the background host service
         #[arg(long)]
         no_autostart: bool,
-        /// Reboot the phone after provisioning
+        /// Reboot the phone after kiosk provisioning
         #[arg(long)]
         reboot: bool,
+        /// Install the standard non-kiosk Android app (works on everyday phones with accounts)
+        #[arg(long)]
+        app: bool,
     },
-    /// Alias for `setup --phone-only`: strictly check & inject the kiosk APK onto a connected phone
+    /// Strictly check & inject the kiosk APK (or pass --app for the regular non-kiosk app)
     Inject {
-        /// Reboot the phone after injection
+        /// Reboot the phone after injection (kiosk mode)
         #[arg(long)]
         reboot: bool,
+        /// Install the regular non-kiosk Android app instead of locked kiosk mode
+        #[arg(long)]
+        app: bool,
     },
+    /// Install the regular non-kiosk Android app onto any connected Android phone
+    InstallApp,
     /// Install only the PC hosting service and Phone Deck Config desktop shortcut
     InstallPc {
         #[arg(long)]
@@ -91,8 +99,10 @@ async fn main() {
             phone_only,
             no_autostart,
             reboot,
-        } => setup::run_setup(pc_only, phone_only, no_autostart, reboot),
-        Cmd::Inject { reboot } => setup::run_setup(false, true, false, reboot),
+            app,
+        } => setup::run_setup(pc_only, phone_only, no_autostart, reboot, app),
+        Cmd::Inject { reboot, app } => setup::run_setup(false, true, false, reboot, app),
+        Cmd::InstallApp => setup::run_setup(false, true, false, false, true),
         Cmd::InstallPc { no_autostart } => setup::install_pc(no_autostart).map(|_| ()),
         Cmd::Status => setup::run_status(),
         Cmd::Uninstall { purge } => setup::run_uninstall(purge),
