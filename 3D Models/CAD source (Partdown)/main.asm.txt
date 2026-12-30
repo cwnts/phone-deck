@@ -1,0 +1,8 @@
+partdown 3
+// Two-piece phone deck stand: back cradle + snap-on front bezel. The phone sits in the
+// cradle and the bezel clips over its edge to hold it captive. Print the two parts separately.
+assembly "Phone deck stand" {
+  use cradle = part("cradle.part")
+  use bezel = part("bezel.part")
+  joint snap = fixed(cradle.front, bezel.mount, same_way: true)
+}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Phone Deck Config
+Comment=Configure the phone deck: apps, games, and settings
+Exec=python3 /home/dillon/.local/share/phone-deck/deck-config.py
+Icon=phone-deck-config
+Terminal=false
+Categories=Utility;
+StartupWMClass=phone-deck-config

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Phone Deck Setup</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    height: 100vh; display: flex; flex-direction: column; gap: 12px;
+    align-items: center; justify-content: center; padding: 20px;
+    background: radial-gradient(120% 80% at 50% -10%, #2a0d13 0%, transparent 55%), #0a0607;
+    color: #f4ebed; font-family: system-ui, sans-serif; text-align: center;
+  }
+  h1 { font-size: 20px; font-weight: 700; }
+  p { color: #9b878c; max-width: 440px; font-size: 14px; line-height: 1.4; }
+  .row { display: flex; gap: 8px; width: 100%; max-width: 440px; }
+  input {
+    font-size: 15px; padding: 10px 12px; flex: 1; min-width: 0;
+    background: #170e11; color: #f4ebed; border: 1px solid #3b2027; border-radius: 10px;
+  }
+  input:focus { outline: none; border-color: #e11d36; }
+  .btns { display: flex; gap: 10px; }
+  button {
+    font-size: 15px; font-weight: 700; padding: 10px 22px; border: 0; border-radius: 10px;
+    background: linear-gradient(180deg, #ff3b54, #7a0f1d); color: #fff; cursor: pointer;
+  }
+  button.sec { background: #2a151b; border: 1px solid #3b2027; }
+</style>
+</head>
+<body>
+  <h1 id="title">Waiting for PC Deck…</h1>
+  <p id="msg">Make sure the PC Deck host is running on your network, or enter the pairing link or PC IP &amp; token below.</p>
+  <div class="row">
+    <input id="host" placeholder="PC IP or pair URL (e.g. 192.168.1.50)" autocomplete="off">
+    <input id="tok" placeholder="Pairing token" autocomplete="off">
+  </div>
+  <div class="btns">
+    <button onclick="go()">Connect</button>
+    <button class="sec" id="retryBtn" onclick="Deck.retry()" hidden>Retry now</button>
+  </div>
+  <script>
+    const saved = (window.Deck && Deck.getUrl) ? Deck.getUrl() : '';
+    if (saved) {
+      document.getElementById('retryBtn').hidden = false;
+      try {
+        const u = new URL(saved);
+        document.getElementById('host').value = u.hostname;
+        document.getElementById('tok').value = u.searchParams.get('t') || '';
+      } catch (_) {}
+      setInterval(() => { if (window.Deck && Deck.retry) Deck.retry(); }, 5000);
+    } else {
+      document.getElementById('title').textContent = 'Connect to Phone Deck';
+      document.getElementById('msg').textContent = 'Run "phone-deck setup" on your PC, or enter the PC IP and pairing token shown in Phone Deck Config.';
+    }
+    function go() {
+      const h = document.getElementById('host').value.trim();
+      const t = document.getElementById('tok').value.trim();
+      if (!h) return;
+      const url = /^https?:\/\//i.test(h) ? h : `http://${h}:8765/pair?t=${encodeURIComponent(t)}`;
+      Deck.setUrl(url);
+    }
+  </script>
+</body>
+</html>

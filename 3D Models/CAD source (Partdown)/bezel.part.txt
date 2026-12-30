@@ -1,0 +1,59 @@
+partdown 3
+// Front snap-on bezel of the two-piece deck stand. Clips over the phone into the cradle's end windows.
+part "Deck stand bezel" {
+  material "PETG"
+  color "#3a3f45"
+  made by print(walls: 3, infill: 30)
+
+  // phone + fit (must match cradle.part)
+  let ph_w = 155.2 mm
+  let ph_h = 73.0 mm
+  let ph_t = 8.6 mm
+  let g = 0.4 mm
+  let W = ph_w + 2 * g
+  let H = ph_h + 2 * g
+  let wall = 3 mm
+  let lip = 5 mm
+  let lipz = 2.5 mm
+  let rim_h = ph_t + 0.4 mm
+  let OW = W + 2 * wall
+
+  let clip_t = 2.4 mm         // clip beam thickness (outside the end wall)
+  let hook = 2.4 mm           // how far the hook pokes inward
+  let clip_w = 8 mm           // clip width (along phone height)
+  let off = 27 mm             // clip height offset from phone center
+  let xo = OW / 2
+
+  // flat frame plate, back at z = 0 (phone side), front at z = +lipz
+  let BW = OW + 2 * clip_t
+  let BH = H + 6 mm
+  sketch plate_s on xy { p = rect(BW, BH, corner: 5 mm) }
+  body = extrude(plate_s, lipz)
+
+  // screen opening (lip-wide frame over the phone)
+  sketch win_s on body.near([0 mm, 0 mm, lipz]) at [0, 0] { w = rect(W - 2 * lip, H - 2 * lip, corner: 6 mm) }
+  screen = cut(win_s, depth: lipz)
+
+  // four hook clips: (x, depth) profiles, extruded along the phone height at y = +/-off
+  frame cy_rt = place(origin: [0 mm, off, 0 mm], z: [0, 1, 0], x: [1, 0, 0])
+  sketch s_rt on cy_rt { c = polygon([[xo, 0 - 1 mm], [xo + clip_t, 0 - 1 mm], [xo + clip_t, rim_h], [xo, rim_h], [xo, 6 mm], [xo - hook, 4.5 mm], [xo, 4.3 mm]]) }
+  clip_rt = extrude(s_rt, clip_w, both: true)
+
+  frame cy_rb = place(origin: [0 mm, 0 mm - off, 0 mm], z: [0, 1, 0], x: [1, 0, 0])
+  sketch s_rb on cy_rb { c = polygon([[xo, 0 - 1 mm], [xo + clip_t, 0 - 1 mm], [xo + clip_t, rim_h], [xo, rim_h], [xo, 6 mm], [xo - hook, 4.5 mm], [xo, 4.3 mm]]) }
+  clip_rb = extrude(s_rb, clip_w, both: true)
+
+  frame cy_lt = place(origin: [0 mm, off, 0 mm], z: [0, 1, 0], x: [1, 0, 0])
+  sketch s_lt on cy_lt { c = polygon([[0 mm - xo, 0 - 1 mm], [0 mm - xo - clip_t, 0 - 1 mm], [0 mm - xo - clip_t, rim_h], [0 mm - xo, rim_h], [0 mm - xo, 6 mm], [0 mm - xo + hook, 4.5 mm], [0 mm - xo, 4.3 mm]]) }
+  clip_lt = extrude(s_lt, clip_w, both: true)
+
+  frame cy_lb = place(origin: [0 mm, 0 mm - off, 0 mm], z: [0, 1, 0], x: [1, 0, 0])
+  sketch s_lb on cy_lb { c = polygon([[0 mm - xo, 0 - 1 mm], [0 mm - xo - clip_t, 0 - 1 mm], [0 mm - xo - clip_t, rim_h], [0 mm - xo, rim_h], [0 mm - xo, 6 mm], [0 mm - xo + hook, 4.5 mm], [0 mm - xo, 4.3 mm]]) }
+  clip_lb = extrude(s_lb, clip_w, both: true)
+
+  bevel = chamfer(edges(body, convex), 1 mm)
+
+  // mates to cradle.front
+  frame mount = place(origin: [0 mm, 0 mm, 0 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.near([0 mm, 0 mm, lipz]), at: [0, 0])
+}

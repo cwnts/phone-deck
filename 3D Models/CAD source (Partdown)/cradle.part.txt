@@ -1,0 +1,72 @@
+partdown 3
+// Back cradle of the two-piece phone deck stand. The phone drops in; the snap-on bezel retains it.
+part "Deck stand cradle" {
+  material "PETG"
+  color "#2b2f33"
+  made by print(walls: 3, infill: 25)
+
+  // phone + fit
+  let ph_w = 155.2 mm
+  let ph_h = 73.0 mm
+  let ph_t = 8.6 mm
+  let g = 0.4 mm
+  let lean = 25 deg
+
+  let W = ph_w + 2 * g
+  let H = ph_h + 2 * g
+  let wall = 3 mm
+  let back_th = 2.5 mm
+  let rim_h = ph_t + 0.4 mm       // tray depth (rim height above back plate)
+  let top_wall = 3 mm
+  let seat = 10 mm
+  let OW = W + 2 * wall
+  let OH = seat + H + top_wall
+  let pc_h = seat + H / 2
+  let Tbody = rim_h + back_th      // no front lip: the bezel provides it
+
+  // side silhouette + kickstand
+  let su = sin(lean)
+  let cu = cos(lean)
+  let kick = 62 mm
+  let FB = [0 mm, 0 mm]
+  let FT = [su * OH, cu * OH]
+  let BT = [FT[0] + cu * Tbody, FT[1] - su * Tbody]
+  let BH = [BT[0] - su * (OH / 2), BT[1] - cu * (OH / 2)]
+  let R = [kick, 0 mm]
+  let corners = [FB, FT, BT, BH, R]
+  sketch side on yz { body_profile = polygon(corners) }
+  body = extrude(side, OW, both: true)
+
+  // phone tray, open to the front (no lip)
+  let fc = [0 mm, su * pc_h, cu * pc_h]
+  sketch tray_plan on body.near(fc) at fc { tray = rect(W, H) }
+  tray = cut(tray_plan, depth: rim_h)
+
+  // cavity mid-thickness, for the end-wall features
+  let cav = [0 mm, su * pc_h + cu * (rim_h / 2), cu * pc_h - su * (rim_h / 2)]
+  let up = [0, su, cu]               // up along the phone face (unitless dir)
+  let fn = [0, 0 - cu, su]           // front normal (outward, unitless dir)
+  let off = 27 mm
+
+  // cable gap for USB-C, through the +X end
+  sketch cable_plan on body.right at [OW / 2, cav[1], cav[2]] { c = rect(12 mm, 18 mm, corner: 4 mm) }
+  cable = cut(cable_plan, depth: wall + rim_h + 2 mm)
+
+  // clip windows in both end walls (top + bottom of each end), aligned to the clip travel
+  frame f_rt = place(origin: [OW / 2, cav[1] + off * up[1], cav[2] + off * up[2]], z: [1, 0, 0], x: fn)
+  sketch wrt on f_rt { w = rect(7 mm, 11 mm, corner: 1.5 mm) }
+  win_rt = cut(wrt, depth: wall)
+  frame f_rb = place(origin: [OW / 2, cav[1] - off * up[1], cav[2] - off * up[2]], z: [1, 0, 0], x: fn)
+  sketch wrb on f_rb { w = rect(7 mm, 11 mm, corner: 1.5 mm) }
+  win_rb = cut(wrb, depth: wall)
+  frame f_lt = place(origin: [0 mm - OW / 2, cav[1] + off * up[1], cav[2] + off * up[2]], z: [0 - 1, 0, 0], x: fn)
+  sketch wlt on f_lt { w = rect(7 mm, 11 mm, corner: 1.5 mm) }
+  win_lt = cut(wlt, depth: wall)
+  frame f_lb = place(origin: [0 mm - OW / 2, cav[1] - off * up[1], cav[2] - off * up[2]], z: [0 - 1, 0, 0], x: fn)
+  sketch wlb on f_lb { w = rect(7 mm, 11 mm, corner: 1.5 mm) }
+  win_lb = cut(wlb, depth: wall)
+
+  bevel = chamfer(edges(body, convex), 1.2 mm)
+  frame print_bed = place(body.bottom, at: [0, 0])
+  frame front = place(origin: fc, z: fn, x: [1, 0, 0])
+}

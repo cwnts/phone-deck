@@ -1,0 +1,173 @@
+{
+  "pages": {
+    "Apps": [
+      {
+        "app": "google-chrome",
+        "label": "Chrome"
+      },
+      {
+        "app": "discord"
+      },
+      {
+        "app": "spotify-launcher",
+        "label": "Spotify"
+      },
+      {
+        "app": "steam"
+      },
+      {
+        "app": "org.kde.dolphin",
+        "label": "Files"
+      },
+      {
+        "app": "com.anthropic.Claude"
+      },
+      {
+        "app": "org.kde.konsole",
+        "label": "Terminal"
+      },
+      {
+        "app": "blender"
+      },
+      {
+        "app": "org.godotengine.Godot",
+        "label": "Godot"
+      },
+      {
+        "app": "clipz"
+      }
+    ],
+    "Games": [
+      {
+        "app": "Counter-Strike 2"
+      },
+      {
+        "app": "ELDEN RING",
+        "label": "Elden Ring"
+      },
+      {
+        "app": "Ghost of Tsushima DIRECTOR'S CUT",
+        "label": "Tsushima"
+      },
+      {
+        "app": "BeamNG.drive",
+        "label": "BeamNG"
+      },
+      {
+        "app": "Half Sword"
+      },
+      {
+        "app": "Hell Let Loose Vietnam",
+        "label": "Hell Let Loose"
+      },
+      {
+        "app": "OPERATOR",
+        "label": "Operator"
+      },
+      {
+        "app": "skate.",
+        "label": "Skate"
+      }
+    ],
+    "Actions": [
+      {
+        "label": "Lock PC",
+        "keys": "super+l",
+        "icon": "system-lock-screen"
+      },
+      {
+        "label": "Screenshot",
+        "run": [
+          "spectacle",
+          "--region"
+        ],
+        "icon": "spectacle"
+      },
+      {
+        "label": "Full shot",
+        "run": [
+          "spectacle",
+          "--fullscreen",
+          "--background"
+        ],
+        "icon": "camera-photo"
+      },
+      {
+        "label": "Show desktop",
+        "keys": "super+d",
+        "icon": "user-desktop"
+      },
+      {
+        "label": "Overview",
+        "keys": "super+w",
+        "icon": "view-list-icons"
+      },
+      {
+        "label": "Mute",
+        "keys": "mute",
+        "icon": "audio-volume-muted"
+      }
+    ]
+  },
+  "media": [
+    {
+      "label": "Previous",
+      "keys": "previoussong",
+      "icon": "media-skip-backward"
+    },
+    {
+      "label": "Play",
+      "keys": "playpause",
+      "icon": "media-playback-start"
+    },
+    {
+      "label": "Next",
+      "keys": "nextsong",
+      "icon": "media-skip-forward"
+    },
+    {
+      "label": "Quieter",
+      "keys": "volumedown",
+      "icon": "audio-volume-low"
+    },
+    {
+      "label": "Louder",
+      "keys": "volumeup",
+      "icon": "audio-volume-high"
+    }
+  ],
+  "macros": [
+    {
+      "label": "Mute mic",
+      "keys": "micmute",
+      "icon": "audio-input-microphone",
+      "lit": "mic_muted",
+      "lit_label": "Mic muted"
+    },
+    {
+      "label": "Mute sound",
+      "keys": "mute",
+      "icon": "audio-volume-muted",
+      "lit": "sound_muted",
+      "lit_label": "Sound muted"
+    },
+    {
+      "label": "Capture",
+      "run": [
+        "spectacle",
+        "--region"
+      ],
+      "icon": "select-rectangular"
+    },
+    {
+      "label": "Overview",
+      "keys": "super+w",
+      "icon": "view-list-icons"
+    },
+    {
+      "label": "Lock PC",
+      "keys": "super+l",
+      "icon": "system-lock-screen"
+    }
+  ]
+}

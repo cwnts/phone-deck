@@ -1,0 +1,11 @@
+target/
+**/__pycache__/
+*.pyc
+Software/Phone Kiosk App/build/
+Software/PC Deck Server/hwparam.json
+*.keystore
+*.jks
+.token
+*.bak
+.DS_Store
+Thumbs.db
